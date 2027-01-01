@@ -1,0 +1,29 @@
+name: Go-test
+
+on:
+  pull_request:
+  # octocov が PR との比較に使う既定ブランチの結果を保存する
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read # checkout
+  pull-requests: write # octocov の PR コメント
+  actions: read # octocov の実行時間の計測と、比較元の artifact の取得
+
+jobs:
+  build:
+    runs-on: ubuntu-slim
+
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup Go environment
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: 'go.mod'
+      - name: Build
+        run: go build -v ./...
+      - name: Test with coverage report output
+        run: go test ./... -coverprofile=coverage.out
+      - uses: k1LoW/octocov-action@v1
