@@ -1,0 +1,3 @@
+# `openspec update` が生成するファイル
+.agents/skills/openspec*/
+.claude/skills/openspec*
