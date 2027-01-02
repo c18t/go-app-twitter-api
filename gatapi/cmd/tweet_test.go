@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"bytes"
+	"io"
 	"strings"
 	"testing"
 )
@@ -44,6 +45,10 @@ func TestTweetHelpIsSelfContained(t *testing.T) {
 			"--json",
 			"tweet, say",
 			`url=$(gatapi tweet "Hello, world")`,
+			`Use "-" as the text to read it from stdin`,
+			"git log -1 --format=%s | gatapi tweet -",
+			"what it wrote is still posted",
+			`text=$(some-command) && gatapi tweet -- "$text"`,
 		} {
 			if !strings.Contains(output, want) {
 				t.Errorf("help of %s does not mention %q", name, want)
@@ -52,9 +57,19 @@ func TestTweetHelpIsSelfContained(t *testing.T) {
 	}
 }
 
+// unreadable fails the test when stdin is read.
+type unreadable struct{ t *testing.T }
+
+func (r unreadable) Read([]byte) (int, error) {
+	r.t.Error("stdin was read")
+	return 0, io.EOF
+}
+
 // cobra checks the arguments before it loads the config or runs the command.
 func TestTweetRejectsWrongArgumentCount(t *testing.T) {
-	for _, args := range [][]string{{"tweet"}, {"tweet", "hello", "world"}, {"say"}} {
+	rootCmd.SetIn(unreadable{t})
+	t.Cleanup(func() { rootCmd.SetIn(nil) })
+	for _, args := range [][]string{{"tweet"}, {"tweet", "hello", "world"}, {"say"}, {"tweet", "-", "text"}, {"tweet", "text", "-"}} {
 		if _, err := execute(t, args...); err == nil || !strings.Contains(err.Error(), "accepts 1 arg(s)") {
 			t.Errorf("%v: err = %v, want an argument error", args, err)
 		}

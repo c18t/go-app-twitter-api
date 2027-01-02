@@ -53,6 +53,13 @@ go install github.com/c18t/go-app-twitter-api/gatapi@latest
 gatapi tweet "Hello, world"
 ```
 
+`-` を渡すと、本文を標準入力から読みます。改行のある文章や、ほかのツールの出力を投稿
+できます。
+
+```sh
+printf 'Hello,\nworld' | gatapi tweet -
+```
+
 投稿すると URL が出ます。出力、終了コード、ほかのツールからの使い方は
 `gatapi tweet --help` にあります。
 

@@ -1,6 +1,7 @@
 package inject
 
 import (
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -9,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/iotest"
 	"time"
 
 	"github.com/c18t/go-app-twitter-api/internal/adapter/controller"
@@ -29,12 +31,21 @@ type tweetFixture struct {
 	tokenBody   string
 	postStatus  int
 	onPost      func()
+	stdin       io.Reader
 
 	requests []string
 	bearer   string
 	body     string
 	output   *port.TweetPostUseCaseOutputData
 	err      error
+}
+
+// unreadable fails the test when stdin is read.
+type unreadable struct{ t *testing.T }
+
+func (r unreadable) Read([]byte) (int, error) {
+	r.t.Error("stdin was read")
+	return 0, io.EOF
 }
 
 const postResponse = `{"data":{"id":"42","text":"hi"}}`
@@ -48,6 +59,7 @@ func newTweetFixture(t *testing.T) *tweetFixture {
 		tokenStatus: http.StatusOK,
 		tokenBody:   `{"expires_in":7200,"access_token":"secret-new-access","refresh_token":"secret-new-refresh"}`,
 		postStatus:  http.StatusCreated,
+		stdin:       unreadable{t},
 	}
 	do.Override(f.i, func(do.Injector) (*http.Client, error) { return &http.Client{Transport: f}, nil })
 	do.Override(f.i, func(do.Injector) (presenter.TweetPostPresenter, error) { return f, nil })
@@ -66,6 +78,14 @@ func (f *tweetFixture) saveToken(left time.Duration) {
 
 func (f *tweetFixture) run(text string, json bool) {
 	f.t.Helper()
+	if err := f.exec(text, json); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+// exec returns the error of the controller, which cobra reports with exit code 1.
+func (f *tweetFixture) exec(text string, json bool) error {
+	f.t.Helper()
 	c, err := do.Invoke[controller.TweetController](f.i)
 	if err != nil {
 		f.t.Fatal(err)
@@ -74,12 +94,13 @@ func (f *tweetFixture) run(text string, json bool) {
 	if err := core.InitConfig(""); err != nil {
 		f.t.Fatal(err)
 	}
-	if err := c.Exec(&cobra.Command{}, []string{text}); err != nil {
-		f.t.Fatal(err)
-	}
+	cmd := &cobra.Command{}
+	cmd.SetIn(f.stdin)
+	err = c.Exec(cmd, []string{text})
 	if f.err != nil && strings.Contains(f.err.Error(), "secret") {
 		f.t.Errorf("error leaks a secret: %v", f.err)
 	}
+	return err
 }
 
 func (f *tweetFixture) RoundTrip(req *http.Request) (*http.Response, error) {
@@ -232,6 +253,106 @@ func TestTweetReportsRejection(t *testing.T) {
 	if !slices.Equal(f.requests, []string{"post"}) {
 		t.Errorf("requests = %v, want one post", f.requests)
 	}
+}
+
+func TestTweetPostsStdin(t *testing.T) {
+	const limit = 1 << 20
+	for name, tt := range map[string]struct{ input, want string }{
+		"inner newlines and spaces": {"1\n\n  3\r\n4 ", "1\n\n  3\r\n4 "},
+		"trailing LF":               {"hi\n\n", "hi"},
+		"trailing CRLF":             {"hi\r\n\r\n", "hi"},
+		"mixed trailing newlines":   {"hi\n\r\n\n", "hi"},
+		"trailing CR":               {"hi\r", "hi\r"},
+		"leading newline":           {"\nhi\n", "\nhi"},
+		"hyphen":                    {"-\n", "-"},
+		"exactly the limit":         {strings.Repeat("a", limit), strings.Repeat("a", limit)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newTweetFixture(t)
+			f.saveToken(time.Hour)
+			// One byte at a time, as a slow command may write.
+			f.stdin = iotest.OneByteReader(strings.NewReader(tt.input))
+			f.run("-", false)
+			if f.err != nil {
+				t.Fatal(f.err)
+			}
+			if got := f.postedText(); got != tt.want {
+				t.Errorf("posted %d bytes %.40q, want %d bytes %.40q", len(got), got, len(tt.want), tt.want)
+			}
+			if !slices.Equal(f.requests, []string{"post"}) {
+				t.Errorf("requests = %v, want one post", f.requests)
+			}
+		})
+	}
+}
+
+// The fixture fails the test when stdin is read.
+func TestTweetKeepsArgumentAndDoesNotReadStdin(t *testing.T) {
+	for _, text := range []string{"hi\n\r\n", "--", "- hi", " -", "-\n"} {
+		f := newTweetFixture(t)
+		f.saveToken(time.Hour)
+		f.run(text, false)
+		if f.err != nil {
+			t.Fatal(f.err)
+		}
+		if got := f.postedText(); got != text {
+			t.Errorf("posted %q, want %q", got, text)
+		}
+	}
+}
+
+func TestTweetDoesNotPostUnusableStdin(t *testing.T) {
+	const limit = 1 << 20
+	for name, tt := range map[string]struct {
+		stdin io.Reader
+		want  string
+	}{
+		"empty":         {strings.NewReader(""), "empty"},
+		"only newlines": {strings.NewReader("\n\r\n"), "empty"},
+		"blank":         {strings.NewReader(" \t\n"), "empty"},
+		"invalid UTF-8": {strings.NewReader("a\xff"), "UTF-8"},
+		"read failure":  {io.MultiReader(strings.NewReader("hi"), iotest.ErrReader(errors.New("broken pipe"))), "broken pipe"},
+		// Reading past the limit returns the error, which must not be reported.
+		"too large": {io.MultiReader(strings.NewReader(strings.Repeat("a", limit+1)), iotest.ErrReader(errors.New("read too much"))), "1048576 bytes"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newTweetFixture(t)
+			f.saveToken(time.Hour)
+			f.stdin = tt.stdin
+			err := errors.Join(f.exec("-", false), f.err)
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("err = %v, want %q", err, tt.want)
+			}
+			if errors.Is(err, port.ErrPostUnknown) {
+				t.Errorf("err = %v, which exits with 3", err)
+			}
+			if f.output != nil || len(f.requests) != 0 {
+				t.Errorf("output = %v, requests = %v, want none", f.output, f.requests)
+			}
+		})
+	}
+}
+
+func TestTweetDoesNotReadStdinWithoutClientID(t *testing.T) {
+	f := newTweetFixture(t)
+	f.saveToken(time.Hour)
+	setupFiles(t, "")
+	if err := f.exec("-", false); err == nil || !strings.Contains(err.Error(), "client_id") {
+		t.Errorf("err = %v, want a client_id error", err)
+	}
+	if len(f.requests) != 0 {
+		t.Errorf("requests = %v, want none", f.requests)
+	}
+}
+
+// postedText returns the text that X received.
+func (f *tweetFixture) postedText() string {
+	f.t.Helper()
+	var body struct{ Text string }
+	if err := json.Unmarshal([]byte(f.body), &body); err != nil {
+		f.t.Fatal(err)
+	}
+	return body.Text
 }
 
 func tokenPath() string {
