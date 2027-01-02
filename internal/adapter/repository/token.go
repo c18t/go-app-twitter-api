@@ -39,7 +39,8 @@ func (r *tokenRepository) Load() (*port.Token, error) {
 	var token port.Token
 	// The cause is left out because it can quote the content of the file.
 	if json.Unmarshal(data, &token) != nil ||
-		token.AccessToken == "" || token.RefreshToken == "" || token.Expiry.IsZero() {
+		token.AccessToken == "" || token.RefreshToken == "" || token.Expiry.IsZero() ||
+		(token.UserID != "" && !port.ValidID(token.UserID)) {
 		return nil, fmt.Errorf("%w: %s", port.ErrTokenInvalid, path)
 	}
 	return &token, nil

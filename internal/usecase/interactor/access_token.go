@@ -37,10 +37,13 @@ func (p *accessTokenProvider) AccessToken(ctx context.Context, clientID string) 
 		return token.AccessToken, nil
 	}
 
+	userID := token.UserID
 	token, err = p.oauth.Refresh(ctx, clientID, token.RefreshToken)
 	if err != nil {
 		return "", err
 	}
+	// The refreshed token belongs to the same user.
+	token.UserID = userID
 	// Save before use: the previous refresh token no longer works.
 	if err := p.tokens.Save(token); err != nil {
 		return "", fmt.Errorf("%w (the refreshed token could not be saved: %w)", port.ErrAuthRequired, err)

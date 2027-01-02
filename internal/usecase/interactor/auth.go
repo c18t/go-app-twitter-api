@@ -31,7 +31,7 @@ func (u *authAuthorizeInteractor) Handle(input *port.AuthAuthorizeUseCaseInputDa
 		u.presenter.Suspend(err)
 		return
 	}
-	u.presenter.Complete(&port.AuthAuthorizeUseCaseOutputData{Message: "Authorized. You can now post with gatapi."})
+	u.presenter.Complete(&port.AuthAuthorizeUseCaseOutputData{Message: "Authorized. You can now post and read your posts with gatapi."})
 }
 
 func (u *authAuthorizeInteractor) authorize(ctx context.Context, clientID string) error {

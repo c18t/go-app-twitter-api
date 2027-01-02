@@ -175,13 +175,29 @@ func TestAuthSavesToken(t *testing.T) {
 		t.Error("the token is not saved")
 	}
 
-	// A second run replaces the token.
+	// A second run replaces the token. It can authorize another user, so the
+	// user ID must not remain.
+	repo := do.MustInvoke[port.TokenRepository](f.i)
+	token, err := repo.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if token.UserID != "" {
+		t.Errorf("user ID = %s, want none", token.UserID)
+	}
+	token.UserID = "42"
+	if err := repo.Save(token); err != nil {
+		t.Fatal(err)
+	}
 	f.tokenBody = strings.ReplaceAll(f.tokenBody, "secret-", "secret-second-")
 	if err := f.run(); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(f.tokenFile(), "secret-second-refresh") {
 		t.Error("the token is not replaced")
+	}
+	if strings.Contains(f.tokenFile(), "user_id") {
+		t.Error("the ID of the previous user remains")
 	}
 }
 

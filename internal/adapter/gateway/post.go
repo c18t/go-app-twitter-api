@@ -8,7 +8,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptrace"
-	"regexp"
 	"strings"
 	"sync/atomic"
 
@@ -20,8 +19,6 @@ const (
 	createPostURL   = "https://api.x.com/2/tweets"
 	maxResponseSize = 1 << 20
 )
-
-var postIDPattern = regexp.MustCompile(`^[0-9]{1,19}$`)
 
 type postGateway struct {
 	client *http.Client `do:""`
@@ -87,26 +84,37 @@ func parsePost(status int, data []byte) (*port.Post, error) {
 			ID string `json:"id"`
 		} `json:"data"`
 	}
-	if json.Unmarshal(data, &response) != nil || !postIDPattern.MatchString(response.Data.ID) {
+	if json.Unmarshal(data, &response) != nil || !port.ValidID(response.Data.ID) {
 		return nil, fmt.Errorf("%w (HTTP %d from X has no post ID)", port.ErrPostUnknown, status)
 	}
 	return &port.Post{ID: response.Data.ID, Response: data}, nil
 }
 
-// describeFailure quotes only the fields in which X explains the failure.
+// describeFailure adds the explanation of X to the HTTP status.
 func describeFailure(status int, data []byte) string {
+	description := fmt.Sprintf("HTTP %d from X", status)
+	if reason := explainProblem(data); reason != "" {
+		description += ": " + reason
+	}
+	return description
+}
+
+// explainProblem quotes only the fields in which X explains a problem. It
+// returns an empty string when there are none.
+func explainProblem(data []byte) string {
 	var problem struct {
 		Title   string `json:"title"`
 		Detail  string `json:"detail"`
 		Message string `json:"message"`
 	}
-	parts := []string{fmt.Sprintf("HTTP %d from X", status)}
 	// A body that is not JSON, such as a proxy's page, explains nothing.
-	if json.Unmarshal(data, &problem) == nil {
-		for _, part := range []string{problem.Title, problem.Detail, problem.Message} {
-			if part != "" {
-				parts = append(parts, part)
-			}
+	if json.Unmarshal(data, &problem) != nil {
+		return ""
+	}
+	var parts []string
+	for _, part := range []string{problem.Title, problem.Detail, problem.Message} {
+		if part != "" {
+			parts = append(parts, part)
 		}
 	}
 	return strings.Join(parts, ": ")

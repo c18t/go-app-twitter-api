@@ -11,9 +11,6 @@ import (
 	"github.com/samber/do/v2"
 )
 
-// postURLPrefix needs no user name, which would cost a read request.
-const postURLPrefix = "https://x.com/i/web/status/"
-
 type tweetPostInteractor struct {
 	tokens    port.AccessTokenProvider     `do:""`
 	posts     port.PostGateway             `do:""`
@@ -35,7 +32,7 @@ func (u *tweetPostInteractor) Handle(input *port.TweetPostUseCaseInputData) {
 		return
 	}
 	u.presenter.Complete(&port.TweetPostUseCaseOutputData{
-		URL:      postURLPrefix + post.ID,
+		URL:      port.PostURL(post.ID),
 		Response: post.Response,
 		JSON:     input.JSON,
 	})
