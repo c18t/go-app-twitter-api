@@ -29,14 +29,14 @@
 
 ## 3. auth コマンド
 
-- [ ] 3.1 `auth` の各層と DI を追加し、`gatapi/cmd/auth.go` で root に登録する。
+- [x] 3.1 `auth` の各層と DI を追加し、`gatapi/cmd/auth.go` で root に登録する。
       `auth --help` に X App の種類、コールバック URL、`client_id` を書く場所、トークンの
       保存先が出ることを確かめるテストが通る
-- [ ] 3.2 認証の流れを interactor に実装する。成功、`client_id` なし、ポートが使用中、
+- [x] 3.2 認証の流れを interactor に実装する。成功、`client_id` なし、ポートが使用中、
       ブラウザを開けない場合、再認証、保存の失敗を確かめるテストが通る
-- [ ] 3.3 `auth` の出力とエラーに秘密の値が出ないことを、目印の値を使って確かめる
+- [x] 3.3 `auth` の出力とエラーに秘密の値が出ないことを、目印の値を使って確かめる
       テストが通る
-- [ ] 3.4 README に X App の準備、`client_id`、`gatapi auth`、トークンの保存先を書く。
+- [x] 3.4 README に X App の準備、`client_id`、`gatapi auth`、トークンの保存先を書く。
       `markdownlint-cli2` が通る
 
 ## 4. tweet コマンド

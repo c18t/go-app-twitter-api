@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/viper"
 )
@@ -57,4 +58,13 @@ func InitConfig(configFile string) error {
 		return nil
 	}
 	return fmt.Errorf("read config file %s: %w", configFile, err)
+}
+
+// ClientID returns client_id from the config file that InitConfig has read.
+func ClientID() (string, error) {
+	id := strings.TrimSpace(viper.GetString("client_id"))
+	if id == "" {
+		return "", fmt.Errorf("client_id is not set in %s: see \"gatapi auth --help\"", viper.ConfigFileUsed())
+	}
+	return id, nil
 }

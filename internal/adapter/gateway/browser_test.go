@@ -16,8 +16,8 @@ func TestBrowserCommandPassesURLAsOneArgument(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !slices.Equal(got, want) {
-			t.Errorf("browserCommand(%q) = %q, want %q", goos, got, want)
+		if !slices.Equal(got.Args, want) {
+			t.Errorf("browserCommand(%q) = %q, want %q", goos, got.Args, want)
 		}
 	}
 	if _, err := browserCommand("plan9", url); err == nil {
