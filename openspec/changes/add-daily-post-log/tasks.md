@@ -17,9 +17,9 @@ container-use は使わず、この worktree で直接作業する。
 
 ## 2. X からの取得
 
-- [ ] 2.1 `port.TimelineGateway` を作り、`GET /2/users/me` を
+- [x] 2.1 `port.TimelineGateway` を作り、`GET /2/users/me` を
       `internal/adapter/gateway` に実装する。成功、数字でない ID、401、402、429、5xx、通信エラーを確かめるテストが通る
-- [ ] 2.2 `GET /2/users/{id}/tweets` の 1 ページ分の取得を実装する。クエリ、`end_time` の
+- [x] 2.2 `GET /2/users/{id}/tweets` の 1 ページ分の取得を実装する。クエリ、`end_time` の
       省略、続きのトークン、0 件、`errors` だけの 200、`errors` と投稿の両方がある 200、
       途中で切れた応答、16 MiB を超える応答、必須の項目の欠け、HTTP エラーを確かめる
       テストが通る

@@ -16,6 +16,7 @@ func AddProvider() *do.RootScope {
 	do.Provide(i, gateway.NewHTTPClient)
 	do.Provide(i, gateway.NewOAuthGateway)
 	do.Provide(i, gateway.NewPostGateway)
+	do.Provide(i, gateway.NewTimelineGateway)
 
 	// adapter/repository
 	do.Provide(i, repository.NewTokenRepository)
