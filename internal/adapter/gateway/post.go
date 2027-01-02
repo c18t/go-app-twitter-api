@@ -48,6 +48,9 @@ func (g *postGateway) Create(ctx context.Context, accessToken, text string) (*po
 	if err != nil {
 		return nil, fmt.Errorf("create request: %w", err)
 	}
+	// With GetBody, net/http can send the post again by itself, for example when
+	// an HTTP/2 server refuses the stream. One run must send one request.
+	req.GetBody = nil
 	req.Header.Set("Authorization", "Bearer "+accessToken)
 	req.Header.Set("Content-Type", "application/json")
 

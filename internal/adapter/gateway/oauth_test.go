@@ -20,10 +20,13 @@ import (
 type toServer struct {
 	host string
 	urls []string
+	// resendable is true when net/http could send the last request again.
+	resendable bool
 }
 
 func (s *toServer) RoundTrip(req *http.Request) (*http.Response, error) {
 	s.urls = append(s.urls, req.URL.String())
+	s.resendable = req.GetBody != nil
 	req = req.Clone(req.Context())
 	req.URL.Scheme, req.URL.Host = "http", s.host
 	return http.DefaultTransport.RoundTrip(req)

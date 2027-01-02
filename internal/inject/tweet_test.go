@@ -179,6 +179,26 @@ func TestTweetSavesRefreshedTokenBeforePosting(t *testing.T) {
 	}
 }
 
+func TestTweetRefreshesTokenThatExpiresSoon(t *testing.T) {
+	// The margin is 30 seconds. The values leave room for a slow test run.
+	for left, want := range map[time.Duration][]string{
+		29 * time.Second: {"refresh", "post"},
+		45 * time.Second: {"post"},
+	} {
+		t.Run(left.String(), func(t *testing.T) {
+			f := newTweetFixture(t)
+			f.saveToken(left)
+			f.run("hi", false)
+			if f.err != nil {
+				t.Fatal(f.err)
+			}
+			if !slices.Equal(f.requests, want) {
+				t.Errorf("requests = %v, want %v", f.requests, want)
+			}
+		})
+	}
+}
+
 func TestTweetStopsBeforePosting(t *testing.T) {
 	for name, tt := range map[string]struct {
 		prepare      func(f *tweetFixture)

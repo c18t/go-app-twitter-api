@@ -62,9 +62,15 @@ func TestCallbackReturnsCodeAfterInvalidRequests(t *testing.T) {
 		"no code":       {callbackPath, url.Values{"state": {"right-state"}}, http.StatusBadRequest},
 		"another path":  {"/favicon.ico", nil, http.StatusNotFound},
 		"path below it": {callbackPath + "/x", url.Values{"state": {"right-state"}, "code": {"bad"}}, http.StatusNotFound},
+		"double slash":  {"/" + callbackPath, url.Values{"state": {"right-state"}, "code": {"bad"}}, http.StatusNotFound},
+		"dot segments":  {"/x/.." + callbackPath, url.Values{"state": {"right-state"}, "code": {"bad"}}, http.StatusNotFound},
 	} {
-		if got, _ := get(t, w, tt.path, tt.query); got != tt.want {
+		got, body := get(t, w, tt.path, tt.query)
+		if got != tt.want {
 			t.Errorf("%s: status = %d, want %d", name, got, tt.want)
+		}
+		if strings.Contains(body, "right-state") || strings.Contains(body, "bad") {
+			t.Errorf("%s: the page holds a value from the request", name)
 		}
 	}
 
@@ -86,6 +92,19 @@ func TestCallbackReturnsCodeAfterInvalidRequests(t *testing.T) {
 	if conn, err := net.Dial("tcp", w.addr.String()); err == nil {
 		_ = conn.Close()
 		t.Error("the listener is still open after Wait()")
+	}
+}
+
+func TestCallbackAcceptsOnlyGet(t *testing.T) {
+	w := startCallback(t, time.Minute)
+	query := url.Values{"state": {"right-state"}, "code": {"bad"}}
+	res, err := http.Post("http://"+w.addr.String()+callbackPath+"?"+query.Encode(), "text/plain", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusMethodNotAllowed || len(w.result) != 0 {
+		t.Errorf("status = %d, results = %d", res.StatusCode, len(w.result))
 	}
 }
 

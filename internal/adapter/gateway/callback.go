@@ -76,9 +76,7 @@ func (g *callbackGateway) Listen(state string) (port.CallbackWaiter, error) {
 		addr:    listener.Addr(),
 		result:  make(chan callbackResult, 1),
 	}
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET "+callbackPath, w.handle)
-	w.server = &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	w.server = &http.Server{Handler: http.HandlerFunc(w.handle), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		if err := w.server.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
 			w.finish(callbackResult{err: fmt.Errorf("receive the callback: %w", err)})
@@ -110,6 +108,18 @@ func (w *callbackWaiter) Wait(ctx context.Context) (string, error) {
 }
 
 func (w *callbackWaiter) handle(res http.ResponseWriter, req *http.Request) {
+	// http.ServeMux would redirect a path such as "//callback" to a page that
+	// holds the query.
+	if req.URL.Path != callbackPath {
+		http.NotFound(res, req)
+		return
+	}
+	if req.Method != http.MethodGet {
+		res.Header().Set("Allow", http.MethodGet)
+		http.Error(res, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
 	query := req.URL.Query()
 	code, denied := query.Get("code"), query.Get("error")
 

@@ -42,6 +42,9 @@ func TestCreatePostSendsTextOnly(t *testing.T) {
 	if len(transport.urls) != 1 || transport.urls[0] != "https://api.x.com/2/tweets" {
 		t.Errorf("requests = %v", transport.urls)
 	}
+	if transport.resendable {
+		t.Error("net/http could send the post again")
+	}
 }
 
 func TestCreatePostClassifiesFailure(t *testing.T) {
