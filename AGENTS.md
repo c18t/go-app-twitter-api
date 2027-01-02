@@ -42,8 +42,8 @@ adapt your workflow accordingly:**
 2. **Choose workflow based on environment:**
 
    **Inside DevContainer:**
-   - If on `master` branch: Ask the user if they want to create a new branch worktree
-   - If on a non-`master` worktree: Proceed with implementation
+   - If on `main` branch: Ask the user if they want to create a new branch worktree
+   - If on a non-`main` worktree: Proceed with implementation
 
    **Outside DevContainer:**
    - Use the `container-use` workflow described below
