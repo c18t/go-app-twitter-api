@@ -5,6 +5,8 @@ import (
 	"io"
 	"strings"
 	"testing"
+
+	"github.com/spf13/cobra"
 )
 
 func execute(t *testing.T, args ...string) (output string, err error) {
@@ -14,9 +16,11 @@ func execute(t *testing.T, args ...string) (output string, err error) {
 	rootCmd.SetErr(&out)
 	rootCmd.SetArgs(args)
 	// cobra keeps the value of --help from the previous run.
-	if help := tweetCmd.Flags().Lookup("help"); help != nil {
-		if err := help.Value.Set("false"); err != nil {
-			t.Fatal(err)
+	for _, command := range []*cobra.Command{tweetCmd, logCmd} {
+		if help := command.Flags().Lookup("help"); help != nil {
+			if err := help.Value.Set("false"); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 	t.Cleanup(func() {

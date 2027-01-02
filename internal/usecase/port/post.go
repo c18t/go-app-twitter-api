@@ -16,6 +16,10 @@ type Post struct {
 	Response []byte
 }
 
+// PostURL returns the page of a post. It needs no user name, which would cost a
+// read request.
+func PostURL(id string) string { return "https://x.com/i/web/status/" + id }
+
 // PostGateway creates posts on X.
 type PostGateway interface {
 	// Create sends one request and never retries. The error wraps
