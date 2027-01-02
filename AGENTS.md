@@ -5,20 +5,17 @@ working with code in this repository.
 
 This file focuses on **practical commands and development workflows**.
 
-## OpenSpec
+## Product Constraints
 
-Use OpenSpec to plan new capabilities, breaking changes, and architecture
-changes before writing code. The CLI is pinned to an exact version in
-`package.json`.
-
-- `openspec/config.yaml` holds the project constraints that OpenSpec passes to
-  every artifact. Put project-specific rules there.
-- `/openspec-explore`, `/openspec-propose`, `/openspec-apply-change`, and
-  `/openspec-archive-change` are the main workflows. They live in
-  `.agents/skills/`, and `.claude/skills/` links to them.
-- Do not edit `.agents/skills/openspec*`. `openspec update` replaces them.
-- After changing the pinned version, run `pnpm install` and `openspec update`,
-  then commit the result.
+- gatapi only posts, reposts, and reads the authorized user's own posts.
+- Reading other users or their posts is out of scope, because X bills every
+  request.
+- Quote posts and likes are out of scope, because pay-per-use plans cannot use
+  them.
+- Keep the command package in `gatapi/`, so that the `go install` path does not
+  change.
+- `--json` prints the responses from X as is. Do not define a format of our own:
+  users would have to read the specifications of both X and gatapi.
 
 ## Development Environment
 

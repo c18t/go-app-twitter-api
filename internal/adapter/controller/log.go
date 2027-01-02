@@ -83,6 +83,8 @@ func parseLogRange(args []string, since, until *string, now time.Time) (r port.L
 	case len(args) > 0:
 		since, until = &args[0], &args[0]
 	case since == nil && until != nil:
+		// Without a start, the range would go back as far as X allows, and every
+		// post read is billed.
 		return r, errors.New("--until needs --since")
 	case since == nil:
 		return r, errors.New("a date is required: use YYYY-MM-DD or --since YYYY-MM-DD")
