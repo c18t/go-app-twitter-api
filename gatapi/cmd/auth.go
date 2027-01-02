@@ -8,8 +8,9 @@ import (
 // which would replace the one of rootCmd that loads the config file.
 var authCmd = &cobra.Command{
 	Use:   "auth",
-	Short: "Authorize gatapi to post to X as you",
-	Long: `Authorize gatapi to post to X as you, using OAuth 2.0 with PKCE.
+	Short: "Authorize gatapi to post to X and read your posts",
+	Long: `Authorize gatapi to post to X as you and read your own posts, using OAuth 2.0
+with PKCE.
 
 Before the first run:
   1. Create an app in the X Developer Console and set its type to "Native App".

@@ -1,6 +1,10 @@
 package presenter
 
 import (
+	"bytes"
+	"errors"
+	"os"
+	"os/exec"
 	"testing"
 	"time"
 
@@ -136,5 +140,34 @@ func TestLogPrintsResponsesAndWarnings(t *testing.T) {
 	}
 	if want := "Warning: Not Found: Gone\n1 post from 2027-01-02 to 2027-01-02 (UTC+09:00).\n"; stderr != want {
 		t.Errorf("stderr = %q, want %q", stderr, want)
+	}
+}
+
+func TestLogPrintsResponseWithoutPosts(t *testing.T) {
+	const response = `{"meta":{"result_count":0}}`
+	stdout, stderr := complete(t, &port.LogListUseCaseOutputData{Range: oneDay(), Responses: [][]byte{[]byte(response)}, JSON: true})
+	if stdout != response+"\n" || stderr != "No posts on 2027-01-02 (UTC+09:00).\n" {
+		t.Errorf("stdout = %q, stderr = %q", stdout, stderr)
+	}
+}
+
+// Suspend ends the process, so the test runs itself again in another one.
+func TestLogSuspend(t *testing.T) {
+	const child = "GATAPI_TEST_LOG_SUSPEND"
+	if os.Getenv(child) != "" {
+		(&logListPresenter{}).Suspend(errors.New("rejected"))
+		return
+	}
+	cmd := exec.Command(os.Args[0], "-test.run=^TestLogSuspend$")
+	cmd.Env = append(os.Environ(), child+"=1")
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	err := cmd.Run()
+	var exit *exec.ExitError
+	if !errors.As(err, &exit) || exit.ExitCode() != 1 {
+		t.Errorf("err = %v, want exit code 1", err)
+	}
+	if stdout.String() != "" || stderr.String() != "Error: rejected\n" {
+		t.Errorf("stdout = %q, stderr = %q", stdout.String(), stderr.String())
 	}
 }

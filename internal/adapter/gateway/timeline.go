@@ -39,9 +39,13 @@ func (g *timelineGateway) UserID(ctx context.Context, accessToken string) (strin
 		Data struct {
 			ID string `json:"id"`
 		} `json:"data"`
+		Errors []json.RawMessage `json:"errors"`
 	}
 	if json.Unmarshal(data, &response) != nil || !port.ValidID(response.Data.ID) {
-		return "", fmt.Errorf("get the user ID: the response has no user ID (%s)", describeFailure(http.StatusOK, data))
+		if len(response.Errors) > 0 {
+			return "", fmt.Errorf("get the user ID: %s", strings.Join(explainErrors(response.Errors), "; "))
+		}
+		return "", errors.New("get the user ID: the response from X has no user ID")
 	}
 	return response.Data.ID, nil
 }
@@ -129,10 +133,7 @@ func parseTimeline(data []byte) (*port.TimelinePage, error) {
 		return nil, errors.New("unexpected response from X")
 	}
 
-	page := &port.TimelinePage{Response: data}
-	for _, problem := range response.Errors {
-		page.Warnings = append(page.Warnings, describeFailure(http.StatusOK, problem))
-	}
+	page := &port.TimelinePage{Response: data, Warnings: explainErrors(response.Errors)}
 	if len(response.Data) == 0 && len(page.Warnings) > 0 {
 		return nil, errors.New(strings.Join(page.Warnings, "; "))
 	}
@@ -153,4 +154,18 @@ func parseTimeline(data []byte) (*port.TimelinePage, error) {
 		page.Posts = append(page.Posts, port.TimelinePost{ID: post.ID, Text: *text, CreatedAt: post.CreatedAt})
 	}
 	return page, nil
+}
+
+// explainErrors describes the errors in a successful response. It leaves out
+// the HTTP status, which would read as a success.
+func explainErrors(problems []json.RawMessage) []string {
+	var reasons []string
+	for _, problem := range problems {
+		reason := explainProblem(problem)
+		if reason == "" {
+			reason = "X reported an error without a reason"
+		}
+		reasons = append(reasons, reason)
+	}
+	return reasons
 }

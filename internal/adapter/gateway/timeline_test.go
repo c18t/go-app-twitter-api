@@ -54,6 +54,7 @@ func TestUserIDRejectsUnusableResponse(t *testing.T) {
 	for name, tt := range map[string]struct{ body, message string }{
 		"no data":     {`{}`, "no user ID"},
 		"not JSON":    {`secret`, "no user ID"},
+		"only errors": {`{"errors":[{"title":"Forbidden","detail":"No access","token":"secret"}]}`, "get the user ID: Forbidden: No access"},
 		"not a digit": {`{"data":{"id":"7/../secret"}}`, "no user ID"},
 		"too long":    {`{"data":{"id":"12345678901234567890"}}`, "no user ID"},
 	} {
@@ -212,7 +213,7 @@ func TestPageParsesPosts(t *testing.T) {
 		"no posts but a next page": {`{"data":[],"meta":{"result_count":0,"next_token":"more"}}`, nil, "more", nil},
 		"posts and errors": {
 			`{"data":[{"id":"1","text":"a","created_at":"2027-01-02T00:15:00Z"}],"errors":[{"title":"Not Found","detail":"Gone"}],"meta":{}}`,
-			[]port.TimelinePost{{ID: "1", Text: "a", CreatedAt: at}}, "", []string{"HTTP 200 from X: Not Found: Gone"},
+			[]port.TimelinePost{{ID: "1", Text: "a", CreatedAt: at}}, "", []string{"Not Found: Gone"},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -234,7 +235,8 @@ func TestPageParsesPosts(t *testing.T) {
 func TestPageRejectsUnusableResponse(t *testing.T) {
 	const post = `{"data":[{"id":"1","text":"a","created_at":"2027-01-02T00:15:00Z"},%],"meta":{}}`
 	for name, tt := range map[string]struct{ body, message string }{
-		"only errors":     {`{"errors":[{"title":"Forbidden","detail":"No access","token":"secret"}]}`, "Forbidden: No access"},
+		"only errors":     {`{"errors":[{"title":"Forbidden","detail":"No access","token":"secret"}]}`, "get posts: Forbidden: No access"},
+		"unexplained":     {`{"errors":[{"token":"secret"}]}`, "get posts: X reported an error without a reason"},
 		"not JSON":        {`secret`, "unexpected response"},
 		"cut JSON":        {`{"data":[{"id":"1","text":"secret`, "unexpected response"},
 		"no meta":         {`{}`, "no meta"},
