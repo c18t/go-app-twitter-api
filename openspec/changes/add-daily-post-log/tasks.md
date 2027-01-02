@@ -55,7 +55,7 @@ container-use は使わず、この worktree で直接作業する。
 
 ## 4. 全体の確認
 
-- [ ] 4.1 `go test ./...`、`staticcheck ./...`、`govulncheck ./...`、`mise run build`、
+- [x] 4.1 `go test ./...`、`staticcheck ./...`、`govulncheck ./...`、`mise run build`、
       `pre-commit run --all-files` が通り、`GOOS=windows` と `GOOS=linux` でビルドできる
 - [ ] 4.2 利用者の承認を得て、投稿のある日を指定し、ビルドした `gatapi log` を実際に実行する。
       件数、時刻、本文が X の画面と一致し、`token.json` に ID が保存され、権限が 0600 の
