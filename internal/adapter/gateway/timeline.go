@@ -54,6 +54,9 @@ func (g *timelineGateway) Page(ctx context.Context, accessToken string, query po
 	if !port.ValidID(query.UserID) {
 		return nil, errors.New("get posts: the user ID is invalid")
 	}
+	// The official sources disagree on the names: the guides use tweet.fields and
+	// note_tweet, the OpenAPI definition post.fields and note_post. Follow the
+	// definition.
 	values := url.Values{
 		"max_results": {"100"},
 		"post.fields": {"created_at,note_post"},

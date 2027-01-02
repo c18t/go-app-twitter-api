@@ -17,7 +17,8 @@ type Post struct {
 }
 
 // PostURL returns the page of a post. It needs no user name, which would cost a
-// read request.
+// read request. The official documents do not mention this form, but it opened a
+// real post on 2027-01-02.
 func PostURL(id string) string { return "https://x.com/i/web/status/" + id }
 
 // PostGateway creates posts on X.
