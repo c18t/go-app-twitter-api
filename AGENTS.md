@@ -143,7 +143,9 @@ gatapi/
 internal/
   ├── adapter/
   │   ├── controller/   # Adapts Cobra commands to use cases
-  │   └── presenter/    # Formats use case output
+  │   ├── gateway/      # Talks to X, the browser and the OAuth callback
+  │   ├── presenter/    # Formats use case output
+  │   └── repository/   # Keeps the OAuth token on disk
   ├── usecase/
   │   ├── port/         # Use case interfaces and DTOs
   │   └── interactor/   # Use case implementations

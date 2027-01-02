@@ -51,6 +51,29 @@ func TestConfigDir(t *testing.T) {
 	}
 }
 
+func TestDataDir(t *testing.T) {
+	home, _ := setupHome(t)
+	xdg := t.TempDir()
+	fallback := filepath.Join(home, ".local", "share", "gatapi")
+
+	for name, tt := range map[string]struct{ env, want string }{
+		"absolute": {xdg, filepath.Join(xdg, "gatapi")},
+		"relative": {"relative/path", fallback},
+		"empty":    {"", fallback},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv("XDG_DATA_HOME", tt.env)
+			got, err := DataDir()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tt.want {
+				t.Errorf("DataDir() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestInitConfigReadsDefaultFile(t *testing.T) {
 	_, xdg := setupHome(t)
 	writeFile(t, filepath.Join(xdg, "gatapi", "config.toml"), "sample = 'default'\n")
