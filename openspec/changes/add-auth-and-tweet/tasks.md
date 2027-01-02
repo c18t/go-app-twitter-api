@@ -61,11 +61,11 @@
 
 ## 5. 全体の確認
 
-- [ ] 5.1 `go test ./...`、`staticcheck ./...`、`mise run build`、
+- [x] 5.1 `go test ./...`、`staticcheck ./...`、`mise run build`、
       `pre-commit run --all-files` が通る
-- [ ] 5.2 `GOOS=windows` と `GOOS=linux` で `go build ./...` が通る
+- [x] 5.2 `GOOS=windows` と `GOOS=linux` で `go build ./...` が通る
 - [x] 5.3 利用者の承認を得て、実際の X で `gatapi auth` を実行する。認証に成功し、
       `token.json` の権限が 0600 である
-- [ ] 5.4 利用者が文面と費用（1 件 $0.015）を承認した後、`token.json` の期限だけを過去の
+- [x] 5.4 利用者が文面と費用（1 件 $0.015）を承認した後、`token.json` の期限だけを過去の
       時刻に変えてから、実際に 1 件投稿する。トークンのファイルが書き換わり、表示された
       URL で投稿を開ける
