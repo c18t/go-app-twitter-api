@@ -147,7 +147,7 @@ func TestCallbackURLIsFixed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := g.(*callbackGateway); got.addr != "127.0.0.1:21670" || got.timeout != 2*time.Minute {
+	if got := g.(*callbackGateway); got.addr != "127.0.0.1:21670" || got.timeout != 5*time.Minute {
 		t.Errorf("gateway = %+v", got)
 	}
 	if callbackURL != "http://127.0.0.1:21670/callback" {

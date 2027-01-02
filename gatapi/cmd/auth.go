@@ -20,7 +20,7 @@ Before the first run:
      The default file is $XDG_CONFIG_HOME/gatapi/config.toml, or
      ~/.config/gatapi/config.toml when XDG_CONFIG_HOME is not set.
 
-The command opens your browser and waits up to 2 minutes for your decision.
+The command opens your browser and waits up to 5 minutes for your decision.
 Run it on the same machine as the browser.
 
 The token is saved in $XDG_DATA_HOME/gatapi/token.json, or
