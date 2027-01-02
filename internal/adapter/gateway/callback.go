@@ -19,7 +19,7 @@ const (
 	// callbackURL must match the URL registered in the Developer Console.
 	callbackURL = "http://" + callbackAddr + callbackPath
 
-	callbackTimeout = 2 * time.Minute
+	callbackTimeout = 5 * time.Minute
 	shutdownTimeout = 2 * time.Second
 )
 
