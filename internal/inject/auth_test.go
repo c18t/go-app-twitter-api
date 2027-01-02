@@ -42,7 +42,8 @@ type authFixture struct {
 	err       error
 }
 
-func newAuthFixture(t *testing.T, config string) *authFixture {
+// setupFiles points every path at a temporary directory and writes the config.
+func setupFiles(t *testing.T, config string) {
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -60,6 +61,11 @@ func newAuthFixture(t *testing.T, config string) *authFixture {
 			t.Fatal(err)
 		}
 	}
+}
+
+func newAuthFixture(t *testing.T, config string) *authFixture {
+	t.Helper()
+	setupFiles(t, config)
 
 	f := &authFixture{
 		t:           t,

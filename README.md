@@ -4,7 +4,7 @@ Gatapi(がたぴ /ɡä täˈpʲi̞/)は、Goの練習に作成したTwitter API�
 何が起きても知らないですけど、ご利用はお好きにどうぞ。
 
 > [!NOTE]
-> X API v2 への移行中です。旧 Twitter API v1.1 用のコマンドは削除済みで、投稿系のコマンドはまだ使えません。
+> X API v2 への移行中です。使えるのは認証とテキストの投稿だけです。
 > 進み具合は [#7](https://github.com/c18t/go-app-twitter-api/issues/7) を見てください。
 
 ## Install
@@ -46,6 +46,21 @@ go install github.com/c18t/go-app-twitter-api/gatapi@latest
 トークンは `$XDG_DATA_HOME/gatapi/token.json` に保存します。`XDG_DATA_HOME` が無ければ
 `~/.local/share/gatapi/token.json` です。暗号化はせず、自分だけが読める権限にします。
 投稿できる権限を持つので、他人に渡さないでください。
+
+## Usage
+
+```sh
+gatapi tweet "Hello, world"
+```
+
+投稿すると URL が出ます。出力、終了コード、ほかのツールからの使い方は
+`gatapi tweet --help` にあります。
+
+- 投稿ごとに X の利用料がかかります。2027-01-02 の時点では 1 件 $0.015、URL を含むと
+  $0.20 です。今の単価は [X の料金ページ](https://docs.x.com/x-api/getting-started/pricing)
+  で確かめてください。
+- 複数の gatapi を同時に実行しないでください。トークンの更新がぶつかると、再認証が
+  必要になることがあります。
 
 ## Development
 
