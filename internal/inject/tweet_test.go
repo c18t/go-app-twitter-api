@@ -179,6 +179,28 @@ func TestTweetSavesRefreshedTokenBeforePosting(t *testing.T) {
 	}
 }
 
+func TestTweetKeepsUserIDWhenTokenIsRefreshed(t *testing.T) {
+	f := newTweetFixture(t)
+	repo := do.MustInvoke[port.TokenRepository](f.i)
+	err := repo.Save(&port.Token{
+		AccessToken: "secret-old-access", RefreshToken: "secret-old-refresh", Expiry: time.Now().Add(-time.Hour), UserID: "7",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.run("hi", false)
+	if f.err != nil {
+		t.Fatal(f.err)
+	}
+	saved, err := repo.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.AccessToken != "secret-new-access" || saved.UserID != "7" {
+		t.Errorf("user ID = %q, want 7 with the refreshed token", saved.UserID)
+	}
+}
+
 func TestTweetRefreshesTokenThatExpiresSoon(t *testing.T) {
 	// The margin is 30 seconds. The values leave room for a slow test run.
 	for left, want := range map[time.Duration][]string{

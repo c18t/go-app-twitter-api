@@ -7,12 +7,12 @@ container-use は使わず、この worktree で直接作業する。
 
 ## 1. ユーザー ID の保存
 
-- [ ] 1.1 `openspec/config.yaml` の `context` を design.md のとおりに書き換える。
+- [x] 1.1 `openspec/config.yaml` の `context` を design.md のとおりに書き換える。
       `git diff` で変わるのがその 2 行だけで、コメントが残っている
-- [ ] 1.2 `port.Token` に省略可能な `user_id` を足し、`internal/adapter/repository` で
+- [x] 1.2 `port.Token` に省略可能な `user_id` を足し、`internal/adapter/repository` で
       読み書きする。ID のある場合、無い場合（既存のファイル）、数字でない場合を確かめる
       テストが通る
-- [ ] 1.3 トークンの更新で ID を引き継ぐ。更新後の `token.json` に元の ID が残ること、
+- [x] 1.3 トークンの更新で ID を引き継ぐ。更新後の `token.json` に元の ID が残ること、
       `gatapi auth` の後には残らないことを確かめるテストが通る
 
 ## 2. X からの取得

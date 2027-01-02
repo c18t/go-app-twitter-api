@@ -35,7 +35,8 @@ func assertLoads(t *testing.T, repo *tokenRepository, want *port.Token) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.AccessToken != want.AccessToken || got.RefreshToken != want.RefreshToken || !got.Expiry.Equal(want.Expiry) {
+	if got.AccessToken != want.AccessToken || got.RefreshToken != want.RefreshToken || !got.Expiry.Equal(want.Expiry) ||
+		got.UserID != want.UserID {
 		t.Error("loaded token differs from the saved one")
 	}
 }
@@ -70,6 +71,29 @@ func TestSaveCreatesPrivateFile(t *testing.T) {
 		if got := info.Mode().Perm(); got != want {
 			t.Errorf("mode of %s = %o, want %o", target, got, want)
 		}
+	}
+}
+
+func TestSaveKeepsUserID(t *testing.T) {
+	repo, path := setup(t)
+	token := newToken("first")
+	token.UserID = "1234567890123456789"
+	if err := repo.Save(token); err != nil {
+		t.Fatal(err)
+	}
+	assertLoads(t, repo, token)
+
+	// Without an ID, the file is the same as the one of previous versions.
+	if err := repo.Save(newToken("second")); err != nil {
+		t.Fatal(err)
+	}
+	assertLoads(t, repo, newToken("second"))
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "user_id") {
+		t.Error("the file has user_id although the ID is unknown")
 	}
 }
 
@@ -118,6 +142,7 @@ func TestLoadRejectsInvalidFile(t *testing.T) {
 		"no refresh token": `{"access_token":"secret","expiry":"2027-01-02T03:04:05Z"}`,
 		"no access token":  `{"refresh_token":"secret","expiry":"2027-01-02T03:04:05Z"}`,
 		"no expiry":        `{"access_token":"secret","refresh_token":"secret"}`,
+		"wrong user ID":    `{"access_token":"secret","refresh_token":"secret","expiry":"2027-01-02T03:04:05Z","user_id":"1/../secret"}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			repo, path := setup(t)
